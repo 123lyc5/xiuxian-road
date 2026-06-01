@@ -1,0 +1,4 @@
+# 排除含 API Key 的文件
+genimg.py
+__pycache__/
+*.pyc

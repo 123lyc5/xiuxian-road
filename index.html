@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>修仙之路 · 登临仙王</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050510;color:#c8c0d8;font-family:'Microsoft YaHei',sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;flex-direction:column;background-image:radial-gradient(ellipse at 50% 30%,#1a1030 0%,#050510 70%);user-select:none}
+.game{width:520px;max-height:98vh;overflow-y:auto;overflow-x:hidden;background:linear-gradient(180deg,#0e0e22,#0a0a18);border:2px solid #252040;border-radius:16px;padding:20px;box-shadow:0 0 80px rgba(80,40,180,.12)}
+.header{text-align:center;margin-bottom:12px}
+.realm{font-size:34px;font-weight:bold;background:linear-gradient(135deg,#c9a050,#f0d878,#c9a050);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.subtitle{font-size:12px;color:#605080}
+
+/* Character */
+.char-box{text-align:center;margin-bottom:8px;height:210px;position:relative;overflow:visible}
+.char-canvas{display:inline-block;vertical-align:bottom}
+
+.resources{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.res{background:#0c0c20;border:1px solid #1a1a35;border-radius:8px;padding:8px;text-align:center}
+.res .val{font-size:15px;font-weight:bold;color:#d0c0f0}
+.res .lbl{font-size:10px;color:#504070}
+.xp-wrap{height:22px;background:#0c0c20;border:1px solid #1a1a35;border-radius:11px;overflow:hidden;position:relative;margin-bottom:10px}
+.xp-bar{height:100%;background:linear-gradient(90deg,#4a2080,#8050d0,#b080ff);transition:width .3s;border-radius:11px}
+.xp-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:11px;color:#fff;text-shadow:0 0 4px #000}
+.btn-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.btn{flex:1;min-width:60px;padding:10px 6px;border-radius:8px;border:1px solid #1a1a35;background:#0c0c20;color:#c0b0e0;font-family:inherit;font-size:12px;cursor:pointer;transition:all .2s;text-align:center}
+.btn:hover{background:#151030;border-color:#6040c0;box-shadow:0 0 12px rgba(80,40,180,.2)}
+.btn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.btn.accent{border-color:#3a2a10;background:#120d04;color:#d0a040}.btn.accent:hover{border-color:#806020;box-shadow:0 0 12px rgba(160,100,20,.2)}
+.btn.danger{border-color:#3a1010;background:#120404;color:#e06060}.btn.danger:hover{border-color:#802020}
+.btn.success{border-color:#103a20;background:#041208;color:#60c060}.btn.success:hover{border-color:#208040}
+.cult-btn{width:100%;height:100px;border-radius:50%;border:2px solid #2a2040;background:radial-gradient(circle,#15102a 30%,#0a0820 100%);color:#b0a0d0;font-size:20px;font-family:inherit;cursor:pointer;transition:all .1s;margin-bottom:10px}
+.cult-btn:hover{border-color:#6040c0;box-shadow:0 0 30px rgba(80,40,200,.25)}
+.cult-btn:active{background:radial-gradient(circle,#201545 30%,#100a28 100%);border-color:#8050e0;box-shadow:0 0 50px rgba(100,50,240,.5);transform:scale(.96)}
+.cult-tip{font-size:11px;color:#403060}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tab{flex:1;padding:8px;text-align:center;font-size:11px;background:#08081a;border:1px solid #151530;border-radius:6px 6px 0 0;cursor:pointer;color:#504070;border-bottom:none}
+.tab.active{background:#0c0c20;color:#c0b0e0;border-color:#2a2a4a}
+.panel{display:none;margin-bottom:10px;max-height:280px;overflow-y:auto}
+.panel.active{display:block}
+.item-line{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin:2px 0;background:#0c0c18;border:1px solid #151530;border-radius:5px;font-size:11px}
+.dstat-line{display:flex;justify-content:space-between;font-size:11px;margin:2px 0}
+.log-area{height:90px;overflow-y:auto;font-size:11px;color:#605080;line-height:1.6;border-top:1px solid #151530;padding-top:8px;margin-top:8px}
+.log-area .good{color:#60c060}.log-area .bad{color:#e06060}.log-area .gold{color:#d0a040}.log-area .realm{color:#c080ff}.log-area .loot{color:#40c0e0}.log-area .dmg{color:#ff6060}.log-area .info{color:#4080e0}
+.trib-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:100;justify-content:center;align-items:center;flex-direction:column}
+.trib-overlay.active{display:flex}
+.trib-box{text-align:center;padding:32px;background:#0e0e22;border:2px solid #ff4040;border-radius:16px}
+.trib-box h2{color:#ff6060;font-size:28px;margin-bottom:8px}
+.trib-box p{color:#a08080;margin-bottom:12px;font-size:14px}
+.dodge-zone{width:340px;height:220px;background:#0a0a0f;border-radius:12px;position:relative;overflow:hidden;margin-bottom:12px;cursor:crosshair}
+.bolt{position:absolute;width:3px;background:linear-gradient(180deg,#ff0,#ffa000,#ff4040);border-radius:2px;animation:boltFall .5s ease-in forwards;box-shadow:0 0 20px #ff0}
+@keyframes boltFall{0%{top:0;opacity:1}80%{opacity:1}100%{top:100%;opacity:0}}
+.target-circle{position:absolute;width:44px;height:44px;border:2px dashed #ff0;border-radius:50%;cursor:pointer;display:none;animation:targetPulse .6s infinite}
+@keyframes targetPulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.35);opacity:1}}
+
+/* Dungeon */
+.dmap-cell{width:20px;height:20px;font-size:10px;display:inline-flex;align-items:center;justify-content:center;vertical-align:top;cursor:pointer;margin:0;padding:0;border:0}
+.dmap-row{line-height:0;height:20px}
+.dmap-wrap{display:inline-block;background:#060610;border:2px solid #2a2040;border-radius:8px;padding:2px;text-align:center}
+.dpad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:3px;margin:8px auto}
+.dpad-btn{background:#0c0c20;border:2px solid #2a2a4a;border-radius:8px;color:#c0b0e0;font-size:20px;cursor:pointer;transition:all .12s;display:flex;align-items:center;justify-content:center;user-select:none}
+.dpad-btn:hover{background:#151030;border-color:#6040c0}
+.dpad-btn:active{background:#201545;border-color:#8050e0;transform:scale(.9)}
+</style>
+</head>
+<body>
+
+<div class="game" id="app">
+<div class="header">
+  <div class="realm" id="realmName">凡人</div>
+  <div class="subtitle">修仙之路 · 登临仙王</div>
+</div>
+
+<!-- PIXEL CHARACTER -->
+<div class="char-box">
+  <img id="charImg" src="char_0.png" style="max-width:200px;max-height:200px;border-radius:12px;image-rendering:pixelated;display:none" onerror="this.style.display='none';document.getElementById('charCanvas').style.display='inline-block'">
+  <canvas id="charCanvas" class="char-canvas" width="200" height="200"></canvas>
+</div>
+
+<div class="resources">
+  <div class="res"><div class="val" id="rExp">0</div><div class="lbl">⚡ 灵力</div></div>
+  <div class="res"><div class="val" id="rStone">0</div><div class="lbl">💎 灵石</div></div>
+  <div class="res"><div class="val" id="rHerb">0</div><div class="lbl">🌿 灵草</div></div>
+  <div class="res"><div class="val" id="rKill">0</div><div class="lbl">⚔ 斩妖</div></div>
+</div>
+
+<div class="xp-wrap">
+  <div class="xp-bar" id="xpBar" style="width:0%"></div>
+  <div class="xp-text" id="xpText">0 / 100</div>
+</div>
+
+<button class="cult-btn" id="cultBtn">☯ 修炼<br><span class="cult-tip">空格键 / 点击修炼</span></button>
+
+<div class="btn-row">
+  <button class="btn accent" id="btnBreak" disabled>🔼 突破</button>
+  <button class="btn" id="btnAuto">🌀 自动修炼</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="equip">⚔ 装备</div>
+  <div class="tab" data-tab="alchemy">🧪 炼丹</div>
+  <div class="tab" data-tab="dungeon">🏔 秘境</div>
+  <div class="tab" data-tab="sect">🏯 宗门</div>
+</div>
+
+<div class="panel active" id="pnlEquip">
+  <div id="equipSlots"></div>
+  <div class="btn-row" style="margin-top:6px">
+    <button class="btn" id="btnBuyWpn">🗡 武器</button>
+    <button class="btn" id="btnBuyArm">🛡 护甲</button>
+    <button class="btn" id="btnBuyAcc">💍 法宝</button>
+  </div>
+</div>
+
+<div class="panel" id="pnlAlchemy">
+  <div class="btn-row">
+    <button class="btn success" id="btnHerb">🌿 采药</button>
+    <button class="btn success" id="btnHerb10">🌿🌿 大采(10)</button>
+  </div>
+  <div style="font-size:11px;margin:4px 0" id="herbStock">库存: 0🌿</div>
+  <div id="pillsList"></div>
+</div>
+
+<div class="panel" id="pnlDungeon">
+  <div style="text-align:center">
+    <div class="dmap-wrap" id="dmapWrap"></div>
+  </div>
+  <div class="dpad">
+    <div></div><div class="dpad-btn" onmousedown="dMove(0,-1)">▲</div><div></div>
+    <div class="dpad-btn" onmousedown="dMove(-1,0)">◄</div><div class="dpad-btn" onmousedown="dWait()">⏳</div><div class="dpad-btn" onmousedown="dMove(1,0)">►</div>
+    <div></div><div class="dpad-btn" onmousedown="dMove(0,1)">▼</div><div></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" id="btnAutoWalk">🏃 自动探索</button>
+    <button class="btn" id="btnDEnter">🏔 进入秘境</button>
+  </div>
+  <div style="font-size:10px;color:#504070;margin-top:4px" id="dInfo"></div>
+  <div id="dInventory" style="max-height:50px;overflow-y:auto;margin-top:4px"></div>
+</div>
+
+<div class="panel" id="pnlSect">
+  <div id="discipleList" style="font-size:11px;color:#403060">元婴期方可开宗立派</div>
+  <div class="btn-row" style="margin-top:6px">
+    <button class="btn accent" id="btnRecruit" disabled>👤 收徒 (2000💎)</button>
+    <button class="btn" id="btnDiscipleCult" disabled>🌀 弟子修炼</button>
+  </div>
+</div>
+
+<div class="log-area" id="logArea"></div>
+</div>
+
+<!-- Tribulation -->
+<div class="trib-overlay" id="tribOv">
+  <div class="trib-box">
+    <h2>⚡ 天劫降临 ⚡</h2>
+    <p>点击金色光圈抵御雷劫！</p>
+    <div class="dodge-zone" id="dodgeZone"></div>
+    <p style="color:#ff0">抵御: <b id="dodgeOk">0</b> / <b id="dodgeNeed">5</b></p>
+    <p style="color:#f66">失误: <b id="dodgeMiss">0</b> / <b>3</b></p>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const REALMS=[
+  {n:'凡人',e:100,c:'#888',emoji:'🧘',glow:''},
+  {n:'练气期',e:300,c:'#a0d0a0',emoji:'🧘',glow:'#a0ffa020'},
+  {n:'筑基期',e:800,c:'#80c0ff',emoji:'🧙',glow:'#80d0ff30'},
+  {n:'金丹期',e:2000,c:'#ffd700',emoji:'🧙',glow:'#ffd04040'},
+  {n:'元婴期',e:5000,c:'#ff80c0',emoji:'🧝',glow:'#ff80c050'},
+  {n:'化神期',e:12000,c:'#c080ff',emoji:'🧝',glow:'#c080ff60'},
+  {n:'渡劫期',e:30000,c:'#ff6060',emoji:'🧛',glow:'#ff404070'},
+  {n:'大乘期',e:80000,c:'#60ffff',emoji:'🧛',glow:'#60ffff80'},
+  {n:'仙王',e:Infinity,c:'#ffd700',emoji:'👑',glow:'#ffd040ff'},
+];
+const EQUIPS={weapon:[{n:'凡铁剑',atk:2,cost:50},{n:'青冥剑',atk:5,cost:200},{n:'七星剑',atk:10,cost:600},{n:'天罡刃',atk:18,cost:1500},{n:'诛仙剑',atk:30,cost:4000},{n:'盘古斧',atk:50,cost:10000}],armor:[{n:'布衣',def:1,cost:40},{n:'玄铁甲',def:3,cost:180},{n:'天蚕衣',def:7,cost:500},{n:'玄武铠',def:12,cost:1200},{n:'太虚袍',def:20,cost:3500},{n:'混沌甲',def:35,cost:8000}],accessory:[{n:'聚灵珠',spd:.5,cost:60},{n:'紫金葫芦',spd:1.2,cost:250},{n:'招魂幡',spd:2.5,cost:700},{n:'乾坤戒',spd:5,cost:1800},{n:'造化玉碟',spd:10,cost:5000},{n:'天道印',spd:20,cost:12000}]};
+const PILLS=[{n:'聚气丹',herb:3,exp:50,desc:'+50灵力'},{n:'筑基丹',herb:8,exp:200,boost:.05,desc:'+200灵力 +5%突破率'},{n:'金元丹',herb:20,exp:600,boost:.1,desc:'+600灵力 +10%突破率'},{n:'元婴丹',herb:50,exp:2000,boost:.15,desc:'+2000灵力 +15%突破率'},{n:'化神丹',herb:120,exp:5000,boost:.2,desc:'+5000灵力 +20%突破率'},{n:'渡劫丹',herb:300,exp:15000,boost:.3,desc:'+15000灵力 +30%突破率'},{n:'仙王丹',herb:800,exp:50000,boost:.4,desc:'+50000灵力 +40%突破率'}];
+const DITEMS=[{n:'疗伤丹',t:'heal',v:25},{n:'回灵丹',t:'mp',v:10},{n:'聚气丹',t:'exp',v:50},{n:'灵石袋',t:'stone',v:30},{n:'大还丹',t:'heal',v:60},{n:'破境丹',t:'exp',v:200},{n:'天雷符',t:'dmg',v:80}];
+const DENEMIES=[[{n:'妖兔',hp:15,atk:3,exp:15,stone:3,e:'🐰'},{n:'山鼠',hp:20,atk:4,exp:20,stone:4,e:'🐭'}],[{n:'石妖',hp:35,atk:6,exp:35,stone:8,e:'🗿'},{n:'树精',hp:40,atk:5,exp:40,stone:10,e:'🌳'}],[{n:'血蝠',hp:55,atk:9,exp:60,stone:15,e:'🦇'},{n:'毒蝎',hp:65,atk:8,exp:70,stone:18,e:'🦂'}],[{n:'噬魂兽',hp:90,atk:13,exp:100,stone:25,e:'🐺'},{n:'炎魔',hp:100,atk:11,exp:110,stone:30,e:'🔥'}],[{n:'黑蛟',hp:150,atk:18,exp:180,stone:45,e:'🐉'},{n:'冰凤',hp:160,atk:15,exp:190,stone:50,e:'❄'}],[{n:'九尾狐',hp:240,atk:24,exp:280,stone:70,e:'🦊'},{n:'金翅鹏',hp:260,atk:20,exp:300,stone:80,e:'🦅'}],[{n:'魔君',hp:380,atk:33,exp:450,stone:120,e:'👿'},{n:'鬼王',hp:400,atk:30,exp:480,stone:130,e:'👻'}],[{n:'天妖',hp:600,atk:45,exp:700,stone:200,e:'💀'}]];
+
+// ===== SEATED MEDITATION PIXEL CHARACTER =====
+const PALETTE=[
+  ['#6a6a5a','#8a8a7a','#4a4a3a','#c8c8c0','#504030','#807060'],
+  ['#4a704a','#6a9a6a','#3a4a3a','#c0e0c0','#305030','#508050'],
+  ['#3a5080','#5a70b0','#2a3060','#d0d8f0','#203050','#4060a0'],
+  ['#7a6018','#a08838','#5a4010','#f0e8c0','#705020','#907030'],
+  ['#7a2858','#a84880','#5a1038','#f0c8d8','#501830','#903060'],
+  ['#4a1870','#7a38a0','#3a1048','#d8c8f0','#380848','#681890'],
+  ['#7a1020','#a82838','#5a0810','#f0c8c8','#500810','#901828'],
+  ['#185878','#3880a8','#103850','#c8f0f0','#083848','#1878a0'],
+  ['#a88018','#d0b838','#806010','#fff0d0','#806020','#c0a030'],
+];
+
+function drawCharacter(){
+  const cv=document.getElementById('charCanvas'),ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,200,200);
+  const t=Date.now()/1000;charAnim+=0.02;charPulse=Math.max(0,charPulse-0.02);
+  const P=PALETTE[S.realm],ox=20,oy=12; // offset
+
+  function r(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(ox+x*2,oy+y*2,w*2,h*2)}
+  function d(x,y,c){r(x,y,1,1,c)}
+
+  // Dark bg
+  ctx.fillStyle='#0e0e22';ctx.fillRect(0,0,200,200);
+
+  // === GLOW ===
+  if(S.realm>=1){
+    const ga=ctx.createRadialGradient(ox+78,oy+52,10,ox+78,oy+52,88);
+    const gc=REALMS[S.realm].glow||'#8060c030';
+    ga.addColorStop(0,gc);ga.addColorStop(1,'transparent');
+    ctx.fillStyle=ga;ctx.globalAlpha=.25+charPulse*.35;ctx.beginPath();ctx.arc(ox+78,oy+52,88,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  }
+
+  // === PARTICLES ===
+  for(let i=0;i<10;i++){
+    const px=ox+30+Math.sin(t+i)*35+Math.cos(t*.7+i)*12;
+    const py=oy+20+Math.cos(t*.8+i)*55+Math.sin(t+i)*8;
+    ctx.fillStyle=P[1];ctx.globalAlpha=.15+.25*Math.sin(t*2.5+i);
+    ctx.beginPath();ctx.arc(px,py,1,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // ===== SEATED MEDITATION POSE =====
+  // === CLOUD PLATFORM (under robe) ===
+  for(let i=0;i<18;i++){
+    const cx2=ox+18+i*5+(i%3-1)*2,cy2=oy+92+Math.sin(i*.5)*3;
+    const rr=7+Math.sin(i*.8)*2;ctx.fillStyle='#151525';
+    ctx.beginPath();ctx.ellipse(cx2,cy2,rr,3+Math.random()*.5,0,Math.PI,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='#1a1a30';
+  ctx.beginPath();ctx.ellipse(ox+58,oy+94,40,6,0,Math.PI,Math.PI*2);ctx.fill();
+
+  // === BACK HAIR (behind body) ===
+  // Long straight hair flowing down back
+  for(let y=0;y<50;y++){const lw=3+Math.floor(y*.25);r(37-Math.floor(lw/2),28+y,lw,1,'#0d0605')}
+  // Hair shine lines
+  for(let i=0;i<2;i++){r(37+i*3,50,1,12,'#150a08')}
+
+  // === CROSSED LEGS (under robe, invisible but shape robe over) ===
+  // Robe draping over crossed legs - wide oval shape
+  // Bottom robe layer (spread on ground)
+  for(let y=0;y<18;y++){
+    const lw=12+Math.floor(y*1.1);
+    r(39-Math.floor(lw/2),74+y,lw,1,P[0]);
+  }
+  // Robe spread wide at base
+  for(let x=0;x<3;x++){r(26+x*2,90,2,4,P[0])}
+  r(24,88,36,2,P[0]);r(22,90,40,2,P[0]);
+  r(20,92,44,2,P[0]);r(20,94,44,2,P[0]);
+
+  // === MAIN ROBE BODY ===
+  // Upper body (slim)
+  for(let y=0;y<28;y++){
+    const lw=6+Math.floor(y*.25);
+    r(39-Math.floor(lw/2),38+y,lw,1,P[0]);
+  }
+  // Mid body (wider over crossed legs)
+  for(let y=0;y<18;y++){
+    const lw=13+Math.floor(y*.6);
+    r(39-Math.floor(lw/2),62+y,lw,1,P[0]);
+  }
+
+  // === ROBE LIGHT/SHADOW ===
+  // Left highlight
+  for(let y=0;y<24;y++){r(41,42+y,2,1,P[1])}
+  for(let y=0;y<12;y++){r(43,52+y,1,1,P[1])}
+  // Right shadow
+  for(let y=0;y<20;y++){r(33,50+y,2,1,P[2])}
+
+  // === INNER GARMENT (V-neck chest) ===
+  for(let y=0;y<10;y++){const lw=2+Math.floor(y*.4);r(39-Math.floor(lw/2),38+y,lw,1,P[3])}
+
+  // === COLLAR ===
+  r(34,38,10,1,P[5]);r(33,39,1,4,P[5]);r(44,39,1,4,P[5]);
+
+  // === SASH BELT ===
+  r(30,56,18,2,P[4]);r(31,58,16,1,P[5]);
+  // Sash knot center
+  r(37,56,4,4,P[5]);r(38,57,2,2,P[4]);
+
+  // === HANDS IN MEDITATION MUDRA (in lap) ===
+  // Wrists
+  r(34,64,4,3,P[0]);r(40,64,4,3,P[0]);
+  // Hands
+  r(32,66,7,4,'#f5d5b0');r(39,66,7,4,'#f5d5b0');
+  // Hand highlight
+  r(33,66,4,3,'#f8e8d8');r(40,66,4,3,'#f8e8d8');
+  // Fingers overlapping in meditation pose
+  for(let i=0;i<3;i++){r(33+i*2,69,2,1,'#f5d5b0')}
+  for(let i=0;i<3;i++){r(40+i*2,69,2,1,'#f5d5b0')}
+
+  // === SPIRIT ENERGY between hands ===
+  ctx.strokeStyle=P[3];ctx.lineWidth=.6;ctx.globalAlpha=.4;
+  ctx.beginPath();ctx.moveTo(ox+68,oy+136);
+  ctx.quadraticCurveTo(ox+78+Math.sin(t)*3,oy+130+Math.cos(t)*2,ox+88,oy+136);ctx.stroke();
+  ctx.globalAlpha=1;
+
+  // === NECK ===
+  r(36,34,6,5,'#f5d5b0');r(37,34,4,4,'#e8c8a0');
+
+  // === HEAD ===
+  // Face oval - taller than wide for elegance
+  r(34,18,10,17,'#f5d5b0');
+  r(35,18,8,15,'#f8e8d8'); // left highlight
+  r(36,20,6,13,'#f5d5b0'); // subtle tone
+  // Chin
+  r(36,33,6,2,'#f5d5b0');r(37,34,4,1,'#d4b898');
+
+  // === HAIR ===
+  // Hairline (higher, showing more forehead)
+  r(33,16,12,3,'#0d0605');
+  r(32,18,14,2,'#0d0605');
+  // Top hair
+  for(let y=0;y<6;y++){const lw=14+Math.floor(y*1.2);r(32-Math.floor(lw/2),12+y,lw,1,'#0d0605')}
+  // Side hair (pulled back, clean)
+  r(32,18,2,10,'#0d0605');r(44,18,2,10,'#0d0605');
+  // Side locks (thin strands framing face)
+  r(31,22,1,8,'#0d0605');r(46,22,1,8,'#0d0605');
+  r(31,28,1,4,'#150a08');r(46,28,1,4,'#150a08');
+
+  // === TOPKNOT ===
+  r(34,6,10,9,'#0d0605');r(35,4,8,4,'#0d0605');
+  r(37,2,4,3,'#0d0605');r(38,0,2,3,'#0d0605');
+  // Highlight
+  r(35,7,2,6,'#150a08');
+
+  // === JADE HAIRPIN ===
+  r(33,10,12,1,'#8ac0a0');r(35,9,8,1,'#a0d8b8');
+  r(42,10,2,2,'#b8f0d0'); // pin head
+
+  // === FACE DETAILS ===
+  // Eyebrows (thin, arched, elegant)
+  r(35,22,4,1,'#0d0605');r(39,22,4,1,'#0d0605');
+  // Eyes (almond shaped, serene)
+  r(35,24,3,2,'#0a0808');r(40,24,3,2,'#0a0808');
+  r(36,24,2,1,'#3a2820');r(41,24,2,1,'#3a2820');
+  d(36,23,'#fff');d(41,23,'#fff'); // eye glint
+  // Lashes
+  r(35,23,3,1,'#0d0605');r(40,23,3,1,'#0d0605');
+  // Nose (small, defined)
+  r(38,26,2,3,'#d4b898');d(39,28,'#e8d4c0');
+  // Blush
+  d(34,27,'#e8c0b0');d(43,27,'#e8c0b0');
+  // Mouth (small serene smile)
+  r(37,30,4,1,'#c89888');d(38,31,'#d0a898');
+
+  // === CROWN (仙王 only) ===
+  if(S.realm>=8){
+    r(34,2,10,3,'#ffd040');r(36,0,6,4,'#ffd040');
+    r(38,-2,2,3,'#ffd040');d(39,0,'#ff4444'); // ruby
+  }
+
+  // === CULTIVATION PULSE ===
+  if(charPulse>0.01){
+    ctx.strokeStyle=REALMS[S.realm].glow||'#8060c0';ctx.lineWidth=1.5;ctx.globalAlpha=charPulse;
+    ctx.beginPath();ctx.arc(ox+39,oy+52,22+charPulse*28,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+  }
+
+  // === REALM LABEL ===
+  ctx.fillStyle=REALMS[S.realm].c;ctx.font='bold 11px "Microsoft YaHei"';ctx.textAlign='center';
+  ctx.fillText(REALMS[S.realm].n,100,194);
+}
+
+// ===== STATE =====
+let S={exp:0,stones:0,herbs:0,kills:0,realm:0,equip:{weapon:null,armor:null,accessory:null},tier:{weapon:0,armor:0,accessory:0},disciples:[],boost:0,auto:false,logs:[],tribOk:0};
+let D={active:false,hp:50,maxHp:50,mp:20,maxMp:20,atk:5,def:1,floor:1,inventory:[],px:0,py:0,shield:0};
+let dMap=[],dEnemies=[],dItems=[],dExit={x:0,y:0},dDisc=[];const MW=20,MH=14;
+
+function save(){localStorage.setItem('xx5',JSON.stringify({main:S,dungeon:D}))}
+function load(){try{const d=localStorage.getItem('xx5');if(d){const p=JSON.parse(d);S={...S,...p.main};D={...D,...p.dungeon}}}catch(e){}}
+function log(m,c=''){S.logs.unshift({m,c});if(S.logs.length>80)S.logs.pop();document.getElementById('logArea').innerHTML=S.logs.slice(0,18).map(l=>`<div class="${l.c}">${l.m}</div>`).join('')}
+
+// ===== MAIN GAME =====
+function clickPow(){
+  let p=1+S.realm*3;
+  if(S.equip.weapon)p+=S.equip.weapon.atk;
+  if(S.equip.accessory)p+=S.equip.accessory.spd*.5;
+  S.disciples.forEach(d=>{p+=d.lvl*.3});
+  if(Math.random()<.05+S.realm*.02+S.boost){p*=3;log('⚡ 顿悟！三倍修炼！','gold')}
+  return Math.floor(p);
+}
+let charAnim=0,charPulse=0,charImgPath='';
+function cultivate(){
+  const p=clickPow();S.exp+=p;
+  if(Math.random()<.08){S.stones+=Math.floor(p*.4)+1}
+  if(Math.random()<.04)S.herbs+=1;
+  charPulse=1;updateUI();
+}
+// Image generation per realm
+const REALM_PROMPTS=[
+  '修仙凡人少年半身像正面，黑色短发露出完整脸庞，眼神清澈坚定，皮肤白皙，面带稚气微笑，身穿朴素灰布道袍，深灰黑色纯色背景无场景，人物居中占满画面，动漫CG头像',
+  '练气期修仙者半身像正面，墨黑长发束起露出完整清秀脸庞，剑眉星目明亮有神，淡淡自信微笑，身穿青绿色丝绸道袍，指尖微光流转，深灰黑色纯色背景无场景，动漫CG头像',
+  '筑基期修仙者半身像正面，墨黑长发玉簪束高髻露出俊朗脸庞，眸如寒星锋芒初显，帅气自信，蓝白色精致道袍绣云纹，周身灵气淡淡环绕，深灰黑色纯色背景无场景，动漫CG头像',
+  '金丹期修仙者半身像正面，墨黑长发飘飘露出绝世英俊容颜，双瞳金光流转霸气侧漏，金色华丽道袍，体内金丹光芒从胸口透出照亮脸庞，灵气浓郁如实质，深灰黑色纯色背景无场景，高精度动漫CG头像',
+  '元婴期修仙者半身像正面，黑长直发披肩完全露出精致完美五官，眼神深邃如星空，气质超凡出尘绝美，粉紫色流光仙袍，身后元婴虚影隐约浮现淡紫光芒，深灰黑色纯色背景无场景，高精度动漫CG头像',
+  '化神期修仙者半身像正面，墨黑长发如瀑全部拢到耳后露出帅气逼人面容，眉心灵光印记，眼神威严如神只，深紫色星辰道袍流动法则秘纹，周身紫色灵气风暴，深灰黑色纯色背景无场景，顶级动漫CG头像',
+  '渡劫期修仙者半身像正面，黑发凌乱有型露出坚毅冷峻脸庞，眼神如刀锋寒芒毕露，嘴角血痕增添杀气，暗红战袍破损露出结实胸膛，金色电弧在发丝间跳跃，深灰黑色纯色背景无场景，史诗级动漫CG头像',
+  '大乘期修仙者半身像正面，墨黑长发如墨玉般垂在肩后露出无瑕完美仙颜，面若冠玉温润如玉，眼神悲悯如神佛，青蓝色仙袍海天交融流光溢彩，深灰黑色纯色背景无场景，神级动漫CG头像',
+  '仙王至尊半身像正面，墨黑长发戴金色神冠露出天神般绝美容颜，双目金光万丈不可直视，俊美到不似凡人，金色帝袍流转大道法则，身后万千星辰宇宙虚影，深灰黑色纯色背景无场景，至高神级动漫CG头像',
+];
+function generateImage(){
+  if(!confirm('将为当前境界「'+REALMS[S.realm].n+'」生成角色形象，约30秒，确定？'))return;
+  const btn=document.getElementById('btnGenImg'),st=document.getElementById('genStatus');
+  btn.disabled=true;st.textContent='生成中…约30秒';
+  const prompt=REALM_PROMPTS[S.realm];
+  const filename='char_'+S.realm+'.png';
+  fetch('http://localhost:8765/generate',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({prompt:prompt,filename:filename})
+  }).then(r=>r.json()).then(data=>{
+    if(data.success){
+      document.getElementById('charImage').src='http://localhost:8765/'+filename+'?t='+Date.now();
+      document.getElementById('charImage').style.display='inline-block';
+      document.getElementById('charCanvas').style.display='none';
+      st.textContent='✅ 生成完成！';
+    }else{st.textContent='❌ '+data.detail}
+    btn.disabled=false;
+  }).catch(e=>{st.textContent='❌ 连接失败，请确认 img_server.py 已启动';btn.disabled=false});
+}
+function needed(){return REALMS[S.realm].e}
+function breakthru(){
+  const n=needed();if(S.exp<n||S.realm>=REALMS.length-1)return;
+  const next=S.realm+1;
+  if(next>=6){startTrib(next);return}
+  S.exp-=n;const ch=.9-next*.08+S.boost;S.boost=0;
+  if(Math.random()<ch){S.realm=next;log(`🎉 突破！踏入${REALMS[next].n}！`,'realm');if(next>=REALMS.length-1)log('👑 恭迎仙王降世！！！','gold')}
+  else{log('💔 突破失败…灵力溃散','bad');S.exp=Math.floor(n*.3)}
+  updateUI();
+}
+function startTrib(next){
+  const ov=document.getElementById('tribOv');ov.classList.add('active');
+  const need=Math.min(3+(next-6)*3,15);let ok=0,miss=0;
+  document.getElementById('dodgeNeed').textContent=need;document.getElementById('dodgeOk').textContent='0';document.getElementById('dodgeMiss').textContent='0';
+  const zone=document.getElementById('dodgeZone');zone.innerHTML='';
+  const tgt=document.createElement('div');tgt.className='target-circle';zone.appendChild(tgt);
+  let timer=null,boltIv=null;
+  function spawnBolt(){const b=document.createElement('div');b.className='bolt';b.style.left=Math.random()*320+'px';b.style.height=(50+Math.random()*120)+'px';zone.appendChild(b);setTimeout(()=>b.remove(),500)}
+  function mv(){tgt.style.display='block';tgt.style.left=(Math.random()*300)+'px';tgt.style.top=(Math.random()*180)+'px';timer=setTimeout(()=>{miss++;document.getElementById('dodgeMiss').textContent=miss;spawnBolt();if(miss>=3)endTrib(false,next);else mv()},700)}
+  tgt.onclick=()=>{clearTimeout(timer);ok++;document.getElementById('dodgeOk').textContent=ok;if(ok>=need)endTrib(true,next);else mv()}
+  boltIv=setInterval(()=>{if(Math.random()<.5)spawnBolt()},350);
+  function endTrib(succ){clearInterval(boltIv);clearTimeout(timer);ov.classList.remove('active');
+    if(succ){S.exp-=needed();S.realm=next;S.tribOk++;log(`⚡ 渡劫成功！踏入${REALMS[next].n}！`,'realm');if(next>=REALMS.length-1)log('👑 恭迎仙王降世！！！','gold')}
+    else{S.exp=Math.floor(S.exp*.4);log('💀 渡劫失败…','bad')}S.boost=0;updateUI();save()}
+  spawnBolt();mv();
+}
+function buyEquip(type){
+  const t=S.tier[type],temps=EQUIPS[type];if(t>=temps.length){log('已是最高阶装备！','gold');return}
+  const it=temps[t];if(S.stones<it.cost){log('灵石不足！','bad');return}
+  S.stones-=it.cost;S.equip[type]=it;S.tier[type]=t+1;log(`🛒 ${it.n}！`,'good');
+  if(D.active){D.atk=REALMS[S.realm].atk+(S.equip.weapon?S.equip.weapon.atk:0);D.def=REALMS[S.realm].def+(S.equip.armor?S.equip.armor.def:0)}
+  updateUI();
+}
+function gatherHerbs(n){S.herbs+=n;log(`🌿 +${n}灵草`,'good');updateUI()}
+function craftPill(idx){
+  const p=PILLS[idx];if(S.herbs<p.herb){log('灵草不足！','bad');return}
+  S.herbs-=p.herb;S.exp+=p.exp;S.boost=Math.max(S.boost,p.boost||0);log(`🧪 ${p.n}：${p.desc}`,'good');updateUI();
+}
+function recruit(){if(S.realm<4){log('元婴期方可开宗立派','bad');return}if(S.stones<2000){log('灵石不足！','bad');return}S.stones-=2000;S.disciples.push({n:'弟子'+(S.disciples.length+1),lvl:1});log('👤 新弟子入门！','good');updateUI()}
+function discipleCult(){if(S.disciples.length===0)return;S.disciples.forEach(d=>{d.lvl+=.1});const gain=Math.floor(S.disciples.reduce((s,d)=>s+d.lvl*2,0));S.exp+=gain;S.stones+=Math.floor(gain*.1);log(`🌀 众弟子贡献${gain}灵力`,'good');updateUI()}
+
+// ===== DUNGEON =====
+function initDungeon(){
+  const r=REALMS[S.realm];D.hp=r.hp;D.maxHp=r.hp;D.mp=r.mp;D.maxMp=r.mp;
+  D.atk=r.atk+(S.equip.weapon?S.equip.weapon.atk:0);D.def=r.def+(S.equip.armor?S.equip.armor.def:0);
+  D.floor=1;D.inventory=[];D.shield=0;D.active=true;genDungeon();
+  log('🏔 踏入秘境！WASD/方向键移动，点地图也行','info');updateUI();
+  // Switch to dungeon tab
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelector('[data-tab="dungeon"]').classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pnlDungeon').classList.add('active');
+}
+function genDungeon(){
+  dMap=Array.from({length:MH},()=>Array(MW).fill(0));dEnemies=[];dItems=[];dDisc=Array.from({length:MH},()=>Array(MW).fill(false));
+  const rooms=[];
+  for(let i=0;i<7;i++){
+    const w=3+Math.floor(Math.random()*5),h=2+Math.floor(Math.random()*4);
+    const x=1+Math.floor(Math.random()*(MW-w-2)),y=1+Math.floor(Math.random()*(MH-h-2));
+    let ok=true;
+    for(const r of rooms)if(x<r.rx+r.rw+2&&x+w+2>r.rx&&y<r.ry+r.rh+2&&y+h+2>r.ry){ok=false;break}
+    if(ok){for(let j=y;j<y+h;j++)for(let k=x;k<x+w;k++)dMap[j][k]=1;rooms.push({x:Math.floor(x+w/2),y:Math.floor(y+h/2),rx:x,ry:y,rw:w,rh:h})}
+  }
+  for(let i=1;i<rooms.length;i++){
+    const a=rooms[i-1],b=rooms[i];
+    for(let x=Math.min(a.x,b.x);x<=Math.max(a.x,b.x);x++)dMap[a.y][x]=1;
+    for(let y=Math.min(a.y,b.y);y<=Math.max(a.y,b.y);y++)dMap[y][b.x]=1;
+  }
+  D.px=rooms[0].x;D.py=rooms[0].y;dExit={x:rooms[rooms.length-1].x,y:rooms[rooms.length-1].y};
+  for(let i=1;i<rooms.length;i++){
+    if(Math.random()<.8){
+      const pool=DENEMIES[Math.min(D.floor-1,DENEMIES.length-1)];
+      const t=pool[Math.floor(Math.random()*pool.length)];let ex=rooms[i].rx+Math.floor(Math.random()*3)-1,ey=rooms[i].ry+Math.floor(Math.random()*3)-1;
+      if(dMap[ey]&&dMap[ey][ex]===1)dEnemies.push({...t,x:ex,y:ey,hp:t.hp,maxHp:t.hp});
+    }
+  }
+  for(let i=2;i<rooms.length;i++){if(Math.random()<.5){const it=DITEMS[Math.floor(Math.random()*DITEMS.length)];dItems.push({...it,x:rooms[i].rx+Math.floor(Math.random()*3)-1,y:rooms[i].ry+Math.floor(Math.random()*3)-1})}}
+  if(D.floor%3===0&&dEnemies.length>0){const pool=DENEMIES[Math.min(D.floor-1,DENEMIES.length-1)];const b=pool[pool.length-1]||pool[0];const r=rooms[rooms.length-2];dEnemies.push({...b,n:'👑'+b.n,hp:b.hp*2,maxHp:b.hp*2,atk:Math.floor(b.atk*1.5),exp:b.exp*3,stone:b.stone*3,x:r.x,y:r.y,e:b.e})}
+}
+function dMove(dx,dy){
+  if(!D.active)return;const nx=D.px+dx,ny=D.py+dy;
+  if(ny<0||ny>=MH||nx<0||nx>=MW||dMap[ny][nx]!==1)return;
+  D.px=nx;D.py=ny;dDisc[ny][nx]=true;
+  const ei=dEnemies.findIndex(e=>e.x===nx&&e.y===ny);
+  if(ei>=0){dFight(dEnemies[ei],ei);renderDungeon();return}
+  const ii=dItems.findIndex(i=>i.x===nx&&i.y===ny);
+  if(ii>=0){dPickup(dItems[ii]);dItems.splice(ii,1)}
+  if(nx===dExit.x&&ny===dExit.y)dDescend();
+  renderDungeon();
+}
+function dWait(){D.mp=Math.min(D.maxMp,D.mp+3);if(D.shield>0)D.shield--;renderDungeon()}
+function dFight(en,idx){
+  let dmg=D.atk+Math.floor(Math.random()*5);en.hp-=dmg;log(`🗡 攻击${en.n}，-${dmg}HP`,'dmg');
+  if(en.hp<=0){dKill(en,idx);return}
+  const edmg=Math.max(1,en.atk-D.def+Math.floor(Math.random()*3));D.hp-=D.shield>0?Math.floor(edmg/2):edmg;
+  if(D.shield>0)D.shield--;log(`👹 ${en.n}反击，-${edmg}HP`,'dmg');
+  if(D.hp<=0){dDie();return}
+}
+function dKill(en,idx){S.exp+=en.exp;S.stones+=en.stone;S.kills++;dEnemies.splice(idx,1);log(`🏆 击败${en.n}！+${en.exp}灵力 +${en.stone}💎`,'loot');if(Math.random()<.3){const it=DITEMS[Math.floor(Math.random()*DITEMS.length)];D.inventory.push({...it});log(`📦 ${it.n}`,'loot')}dCheckRealm()}
+function dPickup(it){D.inventory.push({...it});log(`✨ ${it.n}`,'loot')}
+function dUseItem(i){
+  const it=D.inventory[i];
+  if(it.t==='heal'){D.hp=Math.min(D.maxHp,D.hp+it.v);log(`💊 ${it.n}`,'good')}
+  else if(it.t==='mp')D.mp=Math.min(D.maxMp,D.mp+it.v);
+  else if(it.t==='exp'){S.exp+=it.v;log(`⚡ ${it.n}`,'good');dCheckRealm()}
+  else if(it.t==='stone'){S.stones+=it.v;log(`💰 ${it.n}`,'loot')}
+  else if(it.t==='dmg'){const en=dEnemies.find(e=>Math.abs(e.x-D.px)<=1&&Math.abs(e.y-D.py)<=1);if(en){en.hp-=it.v;log(`⚡ 天雷符 -${it.v}HP`,'dmg');if(en.hp<=0){const idx=dEnemies.indexOf(en);dKill(en,idx);return}}else{log('附近没有敌人！','dmg');return}}
+  D.inventory.splice(i,1);renderDungeon();
+}
+function dDescend(){D.floor++;D.hp=Math.min(D.maxHp,D.hp+Math.floor(D.maxHp*.3));D.mp=D.maxMp;log(`⬇ 秘境第${D.floor}层`,'info');genDungeon();renderDungeon()}
+function dDie(){log(`💀 第${D.floor}层陨落…灵力大损`,'bad');S.exp=Math.floor(S.exp*.5);D.active=false;updateUI();renderDungeon()}
+function dCheckRealm(){for(let i=S.realm+1;i<REALMS.length;i++){if(S.exp>=REALMS[i].e){S.realm=i;const r=REALMS[i];D.maxHp=r.hp;D.hp=D.maxHp;D.maxMp=r.mp;D.mp=D.maxMp;D.atk=r.atk+(S.equip.weapon?S.equip.weapon.atk:0);D.def=r.def+(S.equip.armor?S.equip.armor.def:0);log(`⚡ 突破！踏入${r.n}！`,'realm');if(i>=REALMS.length-1)log('👑 恭迎仙王降世！！！','gold')}}}
+function autoExplore(){if(!D.active)return;const dist=Array.from({length:MH},()=>Array(MW).fill(-1)),q=[{x:D.px,y:D.py}];dist[D.py][D.px]=0;const dirs=[[0,-1],[0,1],[-1,0],[1,0]];let best=null,bestD=999;while(q.length>0){const c=q.shift();for(const[dx,dy]of dirs){const nx=c.x+dx,ny=c.y+dy;if(ny<0||ny>=MH||nx<0||nx>=MW||dMap[ny][nx]!==1||dist[ny][nx]>=0)continue;dist[ny][nx]=dist[c.y][c.x]+1;q.push({x:nx,y:ny});if((!dDisc[ny][nx]||(nx===dExit.x&&ny===dExit.y))&&dist[ny][nx]<bestD){best={x:nx,y:ny};bestD=dist[ny][nx]}}}if(best){const dx=Math.sign(best.x-D.px),dy=Math.sign(best.y-D.py);dMove(dx,dy)}}
+
+function renderDungeon(){
+  const w=document.getElementById('dmapWrap');w.innerHTML='';
+  if(!D.active){w.innerHTML='<div style="padding:20px;color:#504070;font-size:12px">点击「进入秘境」开始探索</div>';document.getElementById('dInfo').textContent='';document.getElementById('dInventory').innerHTML='';return}
+  for(let y=0;y<MH;y++){
+    const row=document.createElement('div');row.className='dmap-row';
+    for(let x=0;x<MW;x++){
+      const cell=document.createElement('span');cell.className='dmap-cell';
+      const dist=Math.abs(x-D.px)+Math.abs(y-D.py),vis=dist<=6;
+      if(!vis&&!dDisc[y]?.[x]){cell.textContent='';cell.style.background='#050510';row.appendChild(cell);continue}
+      dDisc[y]=dDisc[y]||[];dDisc[y][x]=true;
+      const t=dMap[y]?.[x]||0,isP=x===D.px&&y===D.py;
+      const en=dEnemies.find(e=>e.x===x&&e.y===y),it=dItems.find(i=>i.x===x&&i.y===y),isExit=x===dExit.x&&y===dExit.y;
+      if(isP){cell.textContent=REALMS[S.realm].emoji;cell.style.background='#2a1a50';cell.title='你'}
+      else if(en&&vis){cell.textContent=en.e||'👹';cell.style.background='#2a1010';cell.title=en.n+' '+en.hp+'/'+en.maxHp+'HP'}
+      else if(it&&vis){cell.textContent='✨';cell.style.background='#1a1a08';cell.title=it.n}
+      else if(isExit&&vis){cell.textContent='🚪';cell.style.background='#0a1a10';cell.title='下一层'}
+      else if(t===1){cell.textContent=vis?'·':'.';cell.style.background=vis?'#0e0e1c':'#0c0c16'}
+      else{cell.textContent='';cell.style.background=vis?'#151525':'#050510'}
+      if(vis&&t===1&&!isP){cell.style.cursor='pointer';const cx=x,cy=y;cell.addEventListener('click',()=>{const tdx=Math.sign(cx-D.px),tdy=Math.sign(cy-D.py);if(Math.abs(cx-D.px)<=1&&Math.abs(cy-D.py)<=1)dMove(tdx,tdy)})}
+      row.appendChild(cell);
+    }
+    w.appendChild(row);
+  }
+  document.getElementById('dInfo').innerHTML=`❤${D.hp}/${D.maxHp} · 💎${D.mp}/${D.maxMp} · 🗡${D.atk} · 🛡${D.def} · 🏔${D.floor}F · 敌${dEnemies.length}`;
+  document.getElementById('dInventory').innerHTML=D.inventory.map((it,i)=>`<span class="item-line" style="display:inline-block;margin:1px;padding:2px 6px;cursor:pointer" onclick="dUseItem(${i})">${it.n}</span>`).join('');
+}
+
+// ===== UI =====
+function updateUI(){
+  const r=REALMS[S.realm];
+  document.getElementById('realmName').textContent=r.n;
+  document.getElementById('realmName').style.background=`linear-gradient(135deg,#c9a050,${r.c},#c9a050)`;
+  document.getElementById('realmName').style.webkitBackgroundClip='text';document.getElementById('realmName').style.webkitTextFillColor='transparent';
+  // Character - try loading generated image, fallback to canvas
+  var img=document.getElementById('charImg');
+  img.src='char_'+S.realm+'.png';
+  img.onload=function(){this.style.display='inline-block';document.getElementById('charCanvas').style.display='none'}
+  img.onerror=function(){this.style.display='none';document.getElementById('charCanvas').style.display='inline-block'}
+  // Resources
+  document.getElementById('rExp').textContent=Math.floor(S.exp).toLocaleString();
+  document.getElementById('rStone').textContent=Math.floor(S.stones).toLocaleString();
+  document.getElementById('rHerb').textContent=Math.floor(S.herbs).toLocaleString();
+  document.getElementById('rKill').textContent=S.kills;
+  const n=needed(),pct=n===Infinity?100:Math.min(100,S.exp/n*100);
+  document.getElementById('xpBar').style.width=pct+'%';
+  document.getElementById('xpText').textContent=n===Infinity?'已登临仙王之境':`${Math.floor(S.exp).toLocaleString()} / ${n.toLocaleString()}`;
+  document.getElementById('btnBreak').disabled=S.exp<n||S.realm>=REALMS.length-1;
+  document.getElementById('btnBreak').textContent=S.realm>=REALMS.length-1?'👑 已达巅峰':(S.exp>=n?'⚡ 突破！':'🔼 突破');
+  document.getElementById('equipSlots').innerHTML=['weapon','armor','accessory'].map(t=>{const eq=S.equip[t],names={weapon:'🗡武器',armor:'🛡护甲',accessory:'💍法宝'};if(eq)return`<div class="item-line" style="border-color:#2a5a20;background:#081005"><span>${names[t]}: <b>${eq.n}</b></span><span style="font-size:10px;color:#508050">${Object.entries(eq).filter(([k])=>k!=='n'&&k!=='cost').map(([k,v])=>`${k}:+${v}`).join(' ')}</span></div>`;return`<div class="item-line"><span>${names[t]}: 空</span></div>`}).join('');
+  document.getElementById('pillsList').innerHTML=PILLS.map((p,i)=>`<div class="item-line"><span><b>${p.n}</b></span><span style="font-size:10px;color:#605080">${p.herb}🌿 ${p.desc} <button style="background:#0c0c20;border:1px solid #2a2a4a;color:#60c060;cursor:pointer;font-size:10px;padding:1px 6px;border-radius:3px" onclick="craftPill(${i})">炼</button></span></div>`).join('');
+  document.getElementById('herbStock').textContent=`库存: ${S.herbs}🌿`;
+  document.getElementById('btnRecruit').disabled=S.realm<4;
+  document.getElementById('btnDiscipleCult').disabled=S.disciples.length===0;
+  if(S.disciples.length>0)document.getElementById('discipleList').innerHTML=S.disciples.map(d=>`<div class="item-line"><span>👤 ${d.n}</span><span>修为: ${d.lvl.toFixed(1)}级</span></div>`).join('');
+  else document.getElementById('discipleList').textContent=S.realm>=4?'宗门尚无弟子':'元婴期方可开宗立派';
+  renderDungeon();save();
+}
+
+// Events
+document.getElementById('cultBtn').addEventListener('click',cultivate);
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('tribOv').classList.contains('active'))return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.code==='Space'){e.preventDefault();cultivate();return}
+  if(!D.active)return;
+  switch(e.key.toLowerCase()){
+    case 'w':case 'arrowup':e.preventDefault();dMove(0,-1);break;
+    case 's':case 'arrowdown':e.preventDefault();dMove(0,1);break;
+    case 'a':case 'arrowleft':e.preventDefault();dMove(-1,0);break;
+    case 'd':case 'arrowright':e.preventDefault();dMove(1,0);break;
+  }
+});
+document.getElementById('btnBreak').addEventListener('click',breakthru);
+document.getElementById('btnAuto').addEventListener('click',()=>{S.auto=!S.auto;document.getElementById('btnAuto').textContent=S.auto?'⏸ 停止':'🌀 自动修炼';log(S.auto?'🌀 自动修炼开始…':'⏸ 停止','good')});
+document.getElementById('btnBuyWpn').addEventListener('click',()=>buyEquip('weapon'));
+document.getElementById('btnBuyArm').addEventListener('click',()=>buyEquip('armor'));
+document.getElementById('btnBuyAcc').addEventListener('click',()=>buyEquip('accessory'));
+document.getElementById('btnHerb').addEventListener('click',()=>gatherHerbs(1));
+document.getElementById('btnHerb10').addEventListener('click',()=>gatherHerbs(10));
+document.getElementById('btnRecruit').addEventListener('click',recruit);
+document.getElementById('btnDiscipleCult').addEventListener('click',discipleCult);
+document.getElementById('btnAutoWalk').addEventListener('click',()=>{if(D.active)for(let i=0;i<80;i++)autoExplore()});
+document.getElementById('btnDEnter').addEventListener('click',initDungeon);
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pnl'+t.dataset.tab.charAt(0).toUpperCase()+t.dataset.tab.slice(1)).classList.add('active');
+}));
+
+// Auto ticks
+setInterval(()=>{if(S.auto){const spd=(S.equip.accessory?S.equip.accessory.spd:0);S.exp+=spd*.5+1;if(S.realm>=REALMS.length-1)S.stones+=spd*.02}updateUI()},500);
+setInterval(()=>{if(S.disciples.length>0){const g=Math.floor(S.disciples.reduce((s,d)=>s+d.lvl*2,0));S.exp+=g;S.stones+=Math.floor(g*.05);S.disciples.forEach(d=>{d.lvl+=.05});updateUI()}},3000);
+
+load();updateUI();
+log('✨ 踏上修仙之路…空格键修炼 | 🏔 秘境打怪','good');
+
+// Pulse animation
+function pulseLoop(){charPulse=Math.max(0,charPulse-0.015);
+  if(document.getElementById('charCanvas').style.display!=='none')drawCharacter();
+  requestAnimationFrame(pulseLoop)}
+pulseLoop();
+</script>
+</body>
+</html>
